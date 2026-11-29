@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trivia — Hasan Ovi</title>
+
+    <link rel="canonical" href="https://iamovi.github.io/games/trivia/">
+    <link rel="describedby" href="https://iamovi.github.io/llms.txt">
+    <meta name="description"
+        content="Trivia — a ten-question quiz game by Hasan Ovi. Pick your categories, take a hint if you need one, and learn why the answer was right.">
+    <meta name="author" content="Hasan Ovi">
+    <meta name="robots" content="index, follow">
+
+    <meta property="og:title" content="Trivia — Hasan Ovi">
+    <meta property="og:description"
+        content="Trivia — a ten-question quiz game by Hasan Ovi. Pick your categories and chase your best score.">
+    <meta property="og:image" content="https://iamovi.github.io/assets/og-image.jpg">
+    <meta property="og:url" content="https://iamovi.github.io/games/trivia/">
+    <meta property="og:type" content="website">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Trivia — Hasan Ovi">
+    <meta name="twitter:description"
+        content="Trivia — a ten-question quiz game by Hasan Ovi. Pick your categories and chase your best score.">
+    <meta name="twitter:image" content="https://iamovi.github.io/assets/og-image.jpg">
+
+    <link rel="icon" href="../../samurai-jack.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700;900&family=Share+Tech+Mono&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../assets/bar.css">
+    <link rel="stylesheet" href="../../assets/theme.css">
+    <script src="../../assets/theme.js"></script>
+    <script src="../../assets/errors.js"></script>
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        [hidden] { display: none !important; }
+
+        /* Variables are loaded from theme.css, so every theme applies automatically. */
+
+        /* Grow with content and allow vertical scrolling so nothing is clipped on
+           short viewports (e.g. landscape phones); only horizontal bleed is hidden. */
+        html, body {
+            min-height: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            background-color: var(--paper);
+            background-image: var(--bg-pattern);
+            background-size: 20px 20px;
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--ink);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: safe center;
+            min-height: 100vh;
+            padding: 72px 20px 44px;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* ── BACK LINK ── */
+        .back {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            font-size: 12px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--ink-mid);
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: color 0.15s, border-color 0.15s;
+            z-index: 100;
+        }
+        .back:hover { color: var(--ink); border-bottom-color: var(--ink); }
+
+        /* ── SCOREBOARD ── */
+        .scoreboard {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 20px;
+            font-size: 13px;
+            letter-spacing: 0.08em;
+            z-index: 100;
+        }
+        .score-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .score-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--ink-faint); }
+        .score-num {
+            font-family: 'Noto Serif JP', serif;
+            font-size: 20px;
+            font-weight: 900;
+            color: var(--ink);
+            line-height: 1;
+        }
+
+        /* ── SHELL ── */
+        .shell {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 560px;
+        }
+
+        .game-title {
+            font-family: 'Noto Serif JP', serif;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--ink-mid);
+            border-bottom: 2px solid var(--ink);
+            padding-bottom: 8px;
+            width: 100%;
+            text-align: center;
+        }
+
+        /* ── START SCREEN ── */
+        .start-intro {
+            margin: 22px 0 4px;
+            font-size: 12px;
+            line-height: 1.8;
+            letter-spacing: 0.04em;
+            color: var(--ink-mid);
+            text-align: center;
+        }
+
+        .cat-label {
+            margin-top: 24px;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--ink-faint);
+        }
+
+        .cat-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 12px;
+        }
+
+        .cat {
+            background: transparent;
+            border: 2px solid var(--ink);
+            color: var(--ink);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 7px 12px;
+            cursor: pointer;
+            transition: background 0.1s, color 0.1s;
+        }
+        .cat:hover { background: var(--ink); color: var(--paper); }
+        .cat[aria-pressed="true"] {
+            background: var(--ink);
+            color: var(--paper);
+            box-shadow: 3px 3px 0 var(--card-shadow, var(--ink));
+        }
+        .cat:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+        .start-actions { margin-top: 26px; }
+
+        /* ── QUIZ SCREEN ── */
+        .q-meta {
+            margin-top: 18px;
+            font-size: 10px;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--ink-faint);
+            text-align: center;
+        }
+
+        .q-text {
+            margin-top: 10px;
+            font-family: 'Noto Serif JP', serif;
+            font-size: clamp(15px, 2.3vw, 19px);
+            font-weight: 700;
+            line-height: 1.65;
+            text-align: center;
+            max-width: 520px;
+            overflow-wrap: break-word;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            width: 100%;
+            margin-top: 24px;
+        }
+
+        .opt {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--paper-dark);
+            border: 2px solid var(--ink);
+            color: var(--ink);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 13px;
+            line-height: 1.45;
+            text-align: left;
+            padding: 11px 13px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 var(--card-shadow, var(--ink));
+            transition: background 0.1s, color 0.1s, transform 0.1s, box-shadow 0.1s;
+            overflow-wrap: break-word;
+        }
+        .opt:not(:disabled):hover { background: var(--ink); color: var(--paper); }
+        .opt:not(:disabled):active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 var(--card-shadow, var(--ink));
+        }
+        .opt:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+        .opt:disabled { cursor: default; }
+
+        .opt-key {
+            flex: 0 0 auto;
+            font-size: 10px;
+            opacity: 0.55;
+            border: 1px solid currentColor;
+            border-radius: 2px;
+            padding: 1px 5px;
+        }
+        .opt-text { flex: 1 1 auto; }
+
+        /* Answer states use border style as well as colour, so they stay
+           distinguishable without relying on hue alone. */
+        .opt.correct {
+            background: var(--ink);
+            color: var(--paper);
+            border-style: solid;
+            box-shadow: 3px 3px 0 var(--card-shadow, var(--ink));
+        }
+        .opt.wrong {
+            border-style: dashed;
+            opacity: 0.55;
+            text-decoration: line-through;
+            box-shadow: none;
+        }
+        .opt.dim { opacity: 0.4; box-shadow: none; }
+
+        /* ── HINT + FEEDBACK ── */
+        .hint-row { margin-top: 18px; }
+
+        .hint-box, .feedback {
+            width: 100%;
+            margin-top: 16px;
+            font-size: 12px;
+            line-height: 1.75;
+            text-align: left;
+            border-left: 3px solid var(--ink);
+            padding: 2px 0 2px 14px;
+            color: var(--ink-mid);
+        }
+
+        .feedback-head {
+            display: block;
+            font-family: 'Noto Serif JP', serif;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--ink);
+            margin-bottom: 6px;
+        }
+
+        .feedback a {
+            color: var(--ink);
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .next-row { margin-top: 22px; }
+
+        /* ── END SCREEN ── */
+        .end-head {
+            font-family: 'Noto Serif JP', serif;
+            font-size: 28px;
+            font-weight: 900;
+            border-bottom: 3px solid var(--ink);
+            padding-bottom: 10px;
+            width: 100%;
+            text-align: center;
+            margin-top: 22px;
+        }
+
+        .record-badge {
+            margin-top: 18px;
+            font-size: 11px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            border: 2px solid var(--ink);
+            padding: 5px 12px;
+            background: var(--paper-dark);
+            box-shadow: 3px 3px 0 var(--card-shadow, var(--ink));
+        }
+
+        .final-scores { display: flex; gap: 36px; margin-top: 24px; }
+        .final-score-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .final-score-item .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-mid); }
+        .final-score-item .value { font-family: 'Noto Serif JP', serif; font-size: 38px; font-weight: 900; line-height: 1; }
+
+        .verdict {
+            margin-top: 22px;
+            font-size: 13px;
+            color: var(--ink-mid);
+            line-height: 1.7;
+            border-left: 3px solid var(--ink);
+            padding-left: 14px;
+            text-align: left;
+            width: 100%;
+        }
+
+        .over-buttons { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 26px; }
+
+        /* ── BUTTONS ── */
+        .btn {
+            background: transparent;
+            border: 2px solid var(--ink);
+            color: var(--ink);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 13px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            padding: 10px 24px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 var(--card-shadow, var(--ink));
+            transition: background 0.1s, color 0.1s, transform 0.1s, box-shadow 0.1s;
+        }
+        .btn:hover { background: var(--ink); color: var(--paper); }
+        .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--card-shadow, var(--ink)); }
+        .btn:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+        .btn:disabled:hover { background: transparent; color: var(--ink); }
+        .btn-sm { font-size: 11px; padding: 7px 14px; }
+
+        .sfx-bottom { margin-top: 30px; font-size: 11px; padding: 4px 10px; }
+
+        .status {
+            margin-top: 26px;
+            font-size: 12px;
+            letter-spacing: 0.08em;
+            color: var(--ink-mid);
+            text-align: center;
+            line-height: 1.8;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px; height: 1px;
+            padding: 0; margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        @media (max-width: 460px) {
+            body { padding: 66px 14px 40px; }
+            .back { top: 16px; left: 14px; }
+            .scoreboard { top: 16px; right: 14px; gap: 14px; }
+            .score-num { font-size: 17px; }
+            .options { grid-template-columns: 1fr; gap: 8px; }
+            .final-scores { gap: 26px; }
+            .final-score-item .value { font-size: 30px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.001ms !important;
+                transition-duration: 0.001ms !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <a class="back" href="../">← game house</a>
+
+    <div class="scoreboard">
+        <div class="score-item">
+            <span class="score-label">Score</span>
+            <span class="score-num" id="score-now">0</span>
+        </div>
+        <div class="score-item">
+            <span class="score-label">Round</span>
+            <span class="score-num" id="score-round">—</span>
+        </div>
+        <div class="score-item">
+            <span class="score-label">Best</span>
+            <span class="score-num" id="score-best">—</span>
+        </div>
+    </div>
+
+    <p class="sr-only" id="live" aria-live="polite"></p>
+
+    <div class="shell">
+
+        <div class="game-title">Trivia</div>
+
+        <!-- START -->
+        <div id="screen-start">
+            <p class="start-intro">
+                ten questions, rising difficulty.<br>
+                a hint is always there — it just costs you half the points.
+            </p>
+
+            <div class="cat-label" id="cat-label">pick your categories</div>
+            <div class="cat-grid" id="cat-grid" role="group" aria-labelledby="cat-label"></div>
+
+            <div class="start-actions">
+                <button class="btn" type="button" id="start-btn">[ Start ]</button>
+            </div>
+        </div>
+
+        <!-- LOADING / ERROR -->
+        <p class="status" id="status" hidden></p>
+
+        <!-- QUIZ -->
+        <div id="screen-quiz" hidden>
+            <p class="q-meta" id="q-meta"></p>
+            <p class="q-text" id="q-text"></p>
+
+            <div class="options" id="options" role="group" aria-label="answers"></div>
+
+            <div class="hint-row">
+                <button class="btn btn-sm" type="button" id="hint-btn">[ Hint ]</button>
+            </div>
+
+            <p class="hint-box" id="hint-box" hidden></p>
+
+            <div class="feedback" id="feedback" hidden></div>
+
+            <div class="next-row">
+                <button class="btn" type="button" id="next-btn" hidden>[ Next ]</button>
+            </div>
+        </div>
+
+        <!-- END -->
+        <div id="screen-end" hidden>
+            <h2 class="end-head" id="end-head">Round Over</h2>
+            <div class="record-badge" id="record-badge" hidden>★ new record ★</div>
+
+            <div class="final-scores">
+                <div class="final-score-item">
+                    <span class="label">Score</span>
+                    <span class="value" id="final-score">0</span>
+                </div>
+                <div class="final-score-item">
+                    <span class="label">Correct</span>
+                    <span class="value" id="final-correct">0</span>
+                </div>
+                <div class="final-score-item">
+                    <span class="label">Best</span>
+                    <span class="value" id="final-best">—</span>
+                </div>
+            </div>
+
+            <div class="verdict" id="verdict"></div>
+
+            <div class="over-buttons">
+                <button class="btn" type="button" id="again-btn">[ Play Again ]</button>
+                <a class="btn" href="../" style="text-decoration:none;text-align:center;">[ Game House ]</a>
+            </div>
+        </div>
+
+        <button class="sfx-toggle btn btn-sm sfx-bottom" type="button" onclick="toggleSfx()">[ SFX OFF ]</button>
+
+    </div>
+
+    <script src="../../assets/music.js"></script>
+    <script src="../../assets/sounds.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            var API = 'https://the-trivia-api.com/v2/questions';
+            var BEST_KEY = 'ovi-trivia-best';
+
+            // 4 easy, 3 medium, 3 hard — a ramp the player can feel.
+            var RAMP = [['easy', 4], ['medium', 3], ['hard', 3]];
+            var POINTS = { easy: 100, medium: 150, hard: 200 };
+            var HINT_FACTOR = 0.5;
+
+            var CATS = [
+                ['general_knowledge', 'General'],
+                ['science', 'Science'],
+                ['history', 'History'],
+                ['geography', 'Geography'],
+                ['arts_and_literature', 'Arts'],
+                ['film_and_tv', 'Film & TV'],
+                ['music', 'Music'],
+                ['food_and_drink', 'Food'],
+                ['society_and_culture', 'Society'],
+                ['sport_and_leisure', 'Sport']
+            ];
+
+            var picked = ['general_knowledge'];
+            var queue = [];
+            var idx = 0;
+            var score = 0;
+            var correctCount = 0;
+            var answered = false;
+            var hintUsed = false;
+            var busy = false;
+            var best = readBest();
+
+            var els = {};
+            ['screen-start', 'screen-quiz', 'screen-end', 'cat-grid', 'status', 'start-btn',
+                'q-meta', 'q-text', 'options', 'hint-btn', 'hint-box', 'feedback',
+                'next-btn', 'end-head', 'record-badge', 'final-score', 'final-correct',
+                'final-best', 'verdict', 'live', 'score-now', 'score-round', 'score-best',
+                'again-btn'
+            ].forEach(function (id) {
+                els[id] = document.getElementById(id);
+            });
+
+            // ── storage ────────────────────────────────────────────────
+            function readBest() {
+                try {
+                    var v = parseInt(localStorage.getItem(BEST_KEY), 10);
+                    return isNaN(v) ? 0 : v;
+                } catch (e) { return 0; }
+            }
+
+            function writeBest(v) {
+                try { localStorage.setItem(BEST_KEY, String(v)); } catch (e) { }
+            }
+
+            // ── helpers ────────────────────────────────────────────────
+            function shuffle(a) {
+                for (var i = a.length - 1; i > 0; i--) {
+                    var j = Math.floor(Math.random() * (i + 1));
+                    var t = a[i]; a[i] = a[j]; a[j] = t;
+                }
+                return a;
+            }
+
+            function announce(msg) { els.live.textContent = msg; }
+
+            function catName(slug) {
+                for (var i = 0; i < CATS.length; i++) {
+                    if (CATS[i][0] === slug) return CATS[i][1];
+                }
+                return String(slug || '').replace(/_/g, ' ');
+            }
+
+            function paintScores() {
+                els['score-now'].textContent = String(score);
+                els['score-round'].textContent = queue.length ? (idx + 1) + '/' + queue.length : '—';
+                els['score-best'].textContent = best ? String(best) : '—';
+            }
+
+            function showScreen(which) {
+                els['screen-start'].hidden = which !== 'start';
+                els['screen-quiz'].hidden = which !== 'quiz';
+                els['screen-end'].hidden = which !== 'end';
+            }
+
+            function setStatus(msg) {
+                if (msg) {
+                    els.status.textContent = msg;
+                    els.status.hidden = false;
+                } else {
+                    els.status.textContent = '';
+                    els.status.hidden = true;
+                }
+            }
+
+            // ── category picker ────────────────────────────────────────
+            function buildCategories() {
+                CATS.forEach(function (pair) {
+                    var b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'cat';
+                    b.textContent = pair[1];
+                    b.dataset.slug = pair[0];
+                    b.setAttribute('aria-pressed', picked.indexOf(pair[0]) !== -1 ? 'true' : 'false');
+                    b.addEventListener('click', function () { toggleCat(pair[0]); });
+                    els['cat-grid'].appendChild(b);
+                });
+            }
+
+            function toggleCat(slug) {
+                var at = picked.indexOf(slug);
+                if (at === -1) {
+                    picked.push(slug);
+                } else {
+                    // Never leave the player with nothing selected.
+                    if (picked.length === 1) {
+                        announce('keep at least one category');
+                        return;
+                    }
+                    picked.splice(at, 1);
+                }
+                Array.prototype.forEach.call(els['cat-grid'].children, function (b) {
+                    b.setAttribute('aria-pressed', picked.indexOf(b.dataset.slug) !== -1 ? 'true' : 'false');
+                });
+            }
+
+            // ── fetch ──────────────────────────────────────────────────
+            function fetchTier(diff, need) {
+                // Over-fetch a little so the shuffle has room, and so a thin
+                // category still yields enough questions.
+                var url = API + '?limit=' + Math.min(50, need + 4) + '&difficulties=' + diff;
+                if (picked.length) url += '&categories=' + picked.join(',');
+
+                return fetch(url).then(function (res) {
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    return res.json();
+                }).then(function (list) {
+                    if (!Array.isArray(list)) throw new Error('bad payload');
+                    return list.filter(function (q) {
+                        return q && q.question && q.question.text && q.correctAnswer &&
+                            Array.isArray(q.incorrectAnswers) && q.incorrectAnswers.length;
+                    });
+                });
+            }
+
+            function loadQuestions() {
+                var jobs = RAMP.map(function (pair) {
+                    return fetchTier(pair[0], pair[1]).then(function (list) {
+                        shuffle(list);
+                        return list.slice(0, pair[1]);
+                    });
+                });
+
+                // allSettled, not all: one tier failing shouldn't void the round.
+                return Promise.allSettled(jobs).then(function (results) {
+                    var out = [];
+                    results.forEach(function (r) {
+                        if (r.status === 'fulfilled') out = out.concat(r.value);
+                    });
+                    if (out.length < 4) throw new Error('not enough questions');
+                    return out;
+                });
+            }
+
+            // ── game flow ──────────────────────────────────────────────
+            function startGame() {
+                if (busy) return;
+                busy = true;
+
+                setStatus('loading questions…');
+                els['start-btn'].disabled = true;
+                showScreen('start');
+
+                loadQuestions().then(function (list) {
+                    queue = list;
+                    idx = 0;
+                    score = 0;
+                    correctCount = 0;
+                    paintScores();
+                    setStatus('');
+                    els['start-btn'].disabled = false;
+                    busy = false;
+                    showScreen('quiz');
+                    renderQuestion();
+                }).catch(function (err) {
+                    els['start-btn'].disabled = false;
+                    busy = false;
+                    showScreen('start');
+                    setStatus('could not load questions — check your connection and press Start again.');
+                    announce('could not load questions');
+                    // Deliberately not rethrown: a failed fetch is usually the
+                    // visitor's network, and reporting it would flood the Worker's
+                    // /notify with noise. Logged for local debugging only.
+                    console.error('[trivia] load failed', err);
+                });
+            }
+
+            function renderQuestion() {
+                var q = queue[idx];
+                answered = false;
+                hintUsed = false;
+
+                els['q-meta'].textContent = catName(q.category) + ' · ' + q.difficulty + ' · ' + POINTS[q.difficulty] + ' pts';
+                els['q-text'].textContent = q.question.text;
+
+                els['hint-box'].hidden = true;
+                els['hint-box'].textContent = '';
+                els['feedback'].hidden = true;
+                els['feedback'].textContent = '';
+                els['next-btn'].hidden = true;
+                els['hint-btn'].hidden = !q.hint;
+                els['hint-btn'].disabled = false;
+                els['hint-btn'].textContent = '[ Hint  −' + Math.round((1 - HINT_FACTOR) * 100) + '% ]';
+
+                // Unique options only, so a duplicate string can't create two
+                // buttons that both look correct.
+                var seen = {};
+                var opts = [];
+                [q.correctAnswer].concat(q.incorrectAnswers).forEach(function (t) {
+                    var s = String(t);
+                    if (!seen[s]) { seen[s] = 1; opts.push(s); }
+                });
+                shuffle(opts);
+
+                els.options.textContent = '';
+                opts.forEach(function (text, i) {
+                    var b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'opt';
+                    b.dataset.value = text;
+
+                    var k = document.createElement('span');
+                    k.className = 'opt-key';
+                    k.textContent = String(i + 1);
+
+                    var t = document.createElement('span');
+                    t.className = 'opt-text';
+                    t.textContent = text;
+
+                    b.appendChild(k);
+                    b.appendChild(t);
+                    b.addEventListener('click', function () { choose(text); });
+                    els.options.appendChild(b);
+                });
+
+                paintScores();
+                announce('question ' + (idx + 1) + ' of ' + queue.length);
+
+                var first = els.options.querySelector('.opt');
+                if (first) first.focus({ preventScroll: true });
+            }
+
+            function showHint() {
+                if (answered || hintUsed) return;
+                var q = queue[idx];
+                if (!q.hint) return;
+                hintUsed = true;
+                els['hint-box'].textContent = q.hint;
+                els['hint-box'].hidden = false;
+                els['hint-btn'].disabled = true;
+                announce('hint shown, points halved');
+            }
+
+            function choose(text) {
+                if (answered) return;
+                answered = true;
+
+                var q = queue[idx];
+                var right = text === String(q.correctAnswer);
+                var worth = Math.round(POINTS[q.difficulty] * (hintUsed ? HINT_FACTOR : 1));
+
+                if (right) {
+                    score += worth;
+                    correctCount++;
+                }
+
+                Array.prototype.forEach.call(els.options.children, function (b) {
+                    b.disabled = true;
+                    if (b.dataset.value === String(q.correctAnswer)) {
+                        b.classList.add('correct');
+                    } else if (b.dataset.value === text) {
+                        b.classList.add('wrong');
+                    } else {
+                        b.classList.add('dim');
+                    }
+                });
+
+                var head = document.createElement('span');
+                head.className = 'feedback-head';
+                head.textContent = right
+                    ? 'correct · +' + worth + (hintUsed ? ' (hint)' : '')
+                    : 'wrong · the answer was ' + q.correctAnswer;
+
+                els['feedback'].textContent = '';
+                els['feedback'].appendChild(head);
+
+                if (q.explanation) {
+                    var p = document.createElement('span');
+                    p.textContent = q.explanation;
+                    els['feedback'].appendChild(p);
+                }
+
+                var src = q.sources && q.sources.urls && q.sources.urls[0];
+                if (src && /^https?:\/\//i.test(src)) {
+                    var br = document.createElement('br');
+                    var a = document.createElement('a');
+                    a.href = src;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    a.textContent = 'source ↗';
+                    els['feedback'].appendChild(br);
+                    els['feedback'].appendChild(a);
+                }
+
+                els['feedback'].hidden = false;
+                els['next-btn'].hidden = false;
+                els['next-btn'].textContent = idx === queue.length - 1 ? '[ See Results ]' : '[ Next ]';
+                els['hint-btn'].disabled = true;
+
+                paintScores();
+                announce(right ? 'correct' : 'wrong');
+                els['next-btn'].focus({ preventScroll: true });
+            }
+
+            function nextQuestion() {
+                if (!answered) return;
+                if (idx < queue.length - 1) {
+                    idx++;
+                    renderQuestion();
+                } else {
+                    endRound();
+                }
+            }
+
+            function endRound() {
+                var isRecord = score > best;
+                if (isRecord) {
+                    best = score;
+                    writeBest(best);
+                }
+
+                els['final-score'].textContent = String(score);
+                els['final-correct'].textContent = correctCount + '/' + queue.length;
+                els['final-best'].textContent = String(best);
+                els['record-badge'].hidden = !isRecord;
+                els['end-head'].textContent = isRecord ? 'New Best' : 'Round Over';
+
+                var pct = queue.length ? correctCount / queue.length : 0;
+                var verdict;
+                if (pct === 1) verdict = 'a clean sweep. nothing left to ask you.';
+                else if (pct >= 0.8) verdict = 'sharp. the hints stayed in your pocket.';
+                else if (pct >= 0.5) verdict = 'solid run. the hard tier is where the points hide.';
+                else if (pct > 0) verdict = 'a few landed. try a narrower category next time.';
+                else verdict = 'rough one. narrow the categories to something you like.';
+                els['verdict'].textContent = verdict;
+
+                paintScores();
+                showScreen('end');
+                announce('round over, score ' + score);
+                els['again-btn'].focus({ preventScroll: true });
+
+                if (window.sfx_gameOver) { try { window.sfx_gameOver(); } catch (e) { } }
+            }
+
+            // ── wiring ─────────────────────────────────────────────────
+            els['start-btn'].addEventListener('click', startGame);
+            els['again-btn'].addEventListener('click', startGame);
+            els['hint-btn'].addEventListener('click', showHint);
+            els['next-btn'].addEventListener('click', nextQuestion);
+
+            document.addEventListener('keydown', function (e) {
+                if (els['screen-quiz'].hidden) return;
+
+                // A focused control owns Enter and Space. Without this, Space on
+                // the SFX toggle skipped a question and Enter on a source link
+                // advanced instead of opening it.
+                var t = e.target;
+                if ((e.key === 'Enter' || e.key === ' ') && t && t.closest &&
+                    t.closest('button, a')) return;
+
+                if (e.key >= '1' && e.key <= '4' && !answered) {
+                    var btns = els.options.querySelectorAll('.opt');
+                    var at = parseInt(e.key, 10) - 1;
+                    if (btns[at]) { e.preventDefault(); btns[at].click(); }
+                    return;
+                }
+
+                if ((e.key === 'Enter' || e.key === ' ') && answered) {
+                    e.preventDefault();
+                    nextQuestion();
+                }
+            });
+
+            // ── boot ───────────────────────────────────────────────────
+            buildCategories();
+            paintScores();
+            showScreen('start');
+
+        })();
+    </script>
+    <script src="../../assets/cursor.js"></script>
+    <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8e78e35312f14aa0a61b209ae65f7a8f"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+
+</html>
