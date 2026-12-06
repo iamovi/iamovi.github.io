@@ -46,6 +46,10 @@
     window.addEventListener('error', function (event) {
         // Resource load failures (img/script) have no message; skip them.
         if (!event.message && !event.error) return;
+        // A bare "Script error." with no filename and no error object is the
+        // browser's sanitized cross-origin/injected-script error. No stack,
+        // no line, nothing actionable — don't spend the daily error budget.
+        if (event.message === 'Script error.' && !event.filename && !event.error) return;
         if (!isOwnSource(event.filename)) return;
         report({
             type: 'error',
